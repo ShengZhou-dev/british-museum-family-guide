@@ -44,7 +44,7 @@ export const museumMapPoints: Record<string, MuseumMapPoint> = {
   "benin-bronzes": { level: "B2", x: 51, y: 52 },
   "double-headed-serpent": { level: "G", x: 51, y: 82 },
   "holy-thorn-reliquary": { level: "G", x: 20, y: 76 },
-  "david-vases": { level: "L5", x: 70, y: 32 },
+  "david-vases": { level: "L2", x: 72, y: 33 },
   "korean-moon-jar": { level: "L2", x: 66, y: 48 },
   "samurai-armour": { level: "L5", x: 51, y: 65 },
   "olduvai-handaxe": { level: "G", x: 13, y: 54 },
@@ -62,7 +62,7 @@ export const museumMapPoints: Record<string, MuseumMapPoint> = {
   "amaravati-sculptures": { level: "L1", x: 80, y: 65 },
   "gandhara-buddha": { level: "L1", x: 72, y: 49 },
   "indus-seal": { level: "L1", x: 82, y: 39 },
-  "pieces-of-eight": { level: "L2", x: 78, y: 61 },
+  "pieces-of-eight": { level: "L3", x: 78, y: 61 },
   "mechanical-galleon": { level: "L3", x: 14, y: 34 },
   "lycurgus-cup": { level: "L3", x: 25, y: 15 },
   "jade-terrapin": { level: "L3", x: 40, y: 12 },
@@ -76,7 +76,7 @@ export const museumMapPoints: Record<string, MuseumMapPoint> = {
   "mummified-cat": { level: "L3", x: 58, y: 72 },
   "sphinx-taharqo": { level: "L3", x: 80, y: 76 },
   "warren-cup": { level: "L3", x: 88, y: 55 },
-  "ru-ware-bowl": { level: "L5", x: 70, y: 28 },
+  "ru-ware-bowl": { level: "L2", x: 70, y: 28 },
 };
 
 export const OFFICIAL_MUSEUM_MAP = "https://www.britishmuseum.org/visit/museum-map";

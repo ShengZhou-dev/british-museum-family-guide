@@ -28,6 +28,7 @@ export type Exhibit = {
     checkedAt: string;
   };
   image?: ExhibitImage;
+  isCore?: boolean;
 };
 
 const exhibitData: Exhibit[] = [
@@ -172,7 +173,7 @@ const exhibitData: Exhibit[] = [
     title: "刘易斯棋子",
     englishTitle: "The Lewis Chessmen",
     room: "40号厅",
-    floor: "上层",
+    floor: "Level 3",
     era: "约公元1150—1200年",
     region: "北欧",
     duration: "3分钟",
@@ -199,7 +200,7 @@ const exhibitData: Exhibit[] = [
     title: "萨顿胡头盔",
     englishTitle: "The Sutton Hoo helmet",
     room: "41号厅",
-    floor: "上层",
+    floor: "Level 3",
     era: "公元600—650年",
     region: "盎格鲁-撒克逊英格兰",
     duration: "4分钟",
@@ -226,7 +227,7 @@ const exhibitData: Exhibit[] = [
     title: "乌尔王族棋盘",
     englishTitle: "The Royal Game of Ur",
     room: "56号厅",
-    floor: "上层",
+    floor: "Level 3",
     era: "约公元前2600—2400年",
     region: "美索不达米亚",
     duration: "3分钟",
@@ -253,7 +254,7 @@ const exhibitData: Exhibit[] = [
     title: "盖贝莱因人",
     englishTitle: "Gebelein Man",
     room: "61号厅",
-    floor: "上层",
+    floor: "Level 3",
     era: "约公元前3500年",
     region: "史前埃及",
     duration: "3分钟",
@@ -280,7 +281,7 @@ const exhibitData: Exhibit[] = [
     title: "大维德花瓶",
     englishTitle: "The David Vases",
     room: "95号厅",
-    floor: "上层",
+    floor: "Level 2",
     era: "1351年",
     region: "中国元代",
     duration: "4分钟",
@@ -824,11 +825,61 @@ function buildDeepStory(item: Exhibit) {
   return paragraphs;
 }
 
-export const exhibits = [...exhibitData, ...extendedExhibits]
+const visitRoute = [
+  // 10:50入馆后：底层西翼，一路向北，不跨楼层。
+  "great-court", "rosetta-stone", "ramesses-ii", "gayer-anderson-cat",
+  "black-obelisk", "winged-bull", "lion-hunt", "lachish-reliefs",
+  // 12:30固定预约。
+  "admonitions-scroll",
+  // 预约后先上到最高层，再逐层向下。
+  "samurai-armour",
+  // Level 3：从北侧埃及厅开始，绕上层一圈，不重复进同一厅。
+  "nebamun-paintings", "gebelain-man", "hunefer-book-dead", "mummified-cat",
+  "mummy-katebet", "sphinx-taharqo", "portland-vase", "warren-cup",
+  "pieces-of-eight", "mechanical-galleon", "lewis-chessmen", "sutton-hoo",
+  "lycurgus-cup", "astrolabe", "jade-terrapin", "hinton-st-mary-mosaic",
+  "mildenhall-dish", "basse-yutz-flagons", "lindow-man", "mold-gold-cape",
+  "ain-sakhri-lovers", "cyrus-cylinder", "oxus-treasure", "flood-tablet",
+  "royal-game-ur", "standard-of-ur", "queen-of-night",
+  // Level 2、Level 1：同厅展品连续看完。
+  "korean-moon-jar", "david-vases", "ru-ware-bowl",
+  "shiva-nataraja", "tang-tomb-figures", "gandhara-buddha", "indus-seal",
+  "amaravati-sculptures",
+  // 最后一圈回到底层，最后下到Room 25收尾。
+  "discobolus", "holy-thorn-reliquary", "olduvai-handaxe", "sophilos-dinos",
+  "nereid-monument", "parthenon", "mausoleum-halicarnassus", "hoa-hakananai-a",
+  "akan-drum", "double-headed-serpent", "yaxchilan-lintel", "xipe-totec-mask",
+  "benin-bronzes", "ife-head", "tree-of-life",
+] as const;
+
+const visitOrder = new Map<string, number>(visitRoute.map((id, index) => [id, index + 1]));
+const coreIds = new Set(exhibitData.map((item) => item.id));
+
+function roomNumber(room: string) {
+  return room.match(/\d+/)?.[0] ?? room;
+}
+
+function routeHint(current: Exhibit, next?: Exhibit) {
+  if (!next) return "路线完成。回到大中庭，每人选出一件最想继续研究的展品。";
+  if (current.id === "lachish-reliefs") return "最迟12:10停止看展，经北楼梯或北电梯上到Level 4，在90号厅附近准备12:30的91a预约。";
+  if (current.id === "admonitions-scroll") return "预约结束后从北楼梯或北电梯上到Level 5，一次看完92—94号日本厅，再开始逐层向下。";
+  if (roomNumber(current.room) === roomNumber(next.room)) return `留在${next.room}，接着寻找${next.title}，不用离开展厅。`;
+  if (current.floor === next.floor) return `保持在${next.floor}，前往${next.room}寻找${next.title}。`;
+  return `这一组结束后前往${next.floor}的${next.room}，寻找${next.title}。`;
+}
+
+const routedExhibits = [...exhibitData, ...extendedExhibits]
   .map((item) => ({
     ...item,
+    order: visitOrder.get(item.id) ?? item.order,
     duration: "4–6分钟",
     story: buildDeepStory(item),
     image: exhibitMedia[item.id],
+    isCore: coreIds.has(item.id),
   }))
   .sort((a, b) => a.order - b.order);
+
+export const exhibits = routedExhibits.map((item, index) => ({
+  ...item,
+  nextHint: routeHint(item, routedExhibits[index + 1]),
+}));

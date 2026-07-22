@@ -223,7 +223,7 @@ export const extendedExhibits: Exhibit[] = [
     officialUrl: "https://www.britishmuseum.org/collection/search?keyword=Indus%20stamp%20seal",
   }),
   defineExhibit({
-    id: "pieces-of-eight", order: 46, title: "西班牙八里亚尔银币", englishTitle: "Pieces of Eight", room: "68号厅", floor: "Level 2",
+    id: "pieces-of-eight", order: 46, title: "西班牙八里亚尔银币", englishTitle: "Pieces of Eight", room: "68号厅", floor: "Level 3",
     era: "16—18世纪", region: "全球贸易", palette: "#53636a", accent: "#d6bd83", symbol: "8",
     visualCue: "带西班牙王室标志、数字8或柱形图案的圆形银币",
     quick: "‘八里亚尔’银币曾像国际货币一样跨洋流通。它把美洲白银、殖民强迫劳动、欧洲战争和亚洲贸易压缩进一枚小硬币。",
@@ -419,7 +419,7 @@ export const extendedExhibits: Exhibit[] = [
     officialUrl: "https://www.britishmuseum.org/collection/search?keyword=Warren%20Cup",
   }),
   defineExhibit({
-    id: "ru-ware-bowl", order: 60, title: "汝窑青瓷", englishTitle: "Ru ware bowl", room: "95号厅", floor: "Level 5",
+    id: "ru-ware-bowl", order: 60, title: "汝窑青瓷", englishTitle: "Ru ware bowl", room: "95号厅", floor: "Level 2",
     era: "北宋 · 约1086—1125年", region: "中国", palette: "#77918d", accent: "#e1d4aa", symbol: "汝",
     visualCue: "造型极简、呈天青或灰蓝色、表面有细小开片的瓷器",
     quick: "汝窑没有用复杂图案抢眼，而靠器形、釉色和细微开片取胜。存世极少，让‘简单’成为最难复制的精确。",

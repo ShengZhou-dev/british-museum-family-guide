@@ -170,6 +170,10 @@ button:focus-visible { outline: 3px solid rgba(183, 78, 56, 0.35); outline-offse
 .route-filters button.is-active { color: #fff9ed; background: var(--green); border-color: var(--green); }
 .route-filters .open-map-button { margin-left: auto; color: #fff9ed; background: var(--terracotta); border-color: var(--terracotta); }
 .exhibit-list { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.route-group-heading { display: flex; grid-column: 1 / -1; align-items: baseline; justify-content: space-between; gap: 18px; margin-top: 18px; padding: 12px 4px 3px; border-bottom: 1px solid var(--line); }
+.route-group-heading:first-child { margin-top: 0; }
+.route-group-heading span { color: var(--green); font-family: "Songti SC", serif; font-size: 19px; font-weight: 700; }
+.route-group-heading small { color: var(--muted); font-size: 9px; }
 .exhibit-row { position: relative; min-width: 0; background: rgba(255,253,248,.74); border: 1px solid var(--line); border-radius: 2px 20px 2px 20px; transition: background .18s ease, opacity .18s ease; }
 .exhibit-row:hover { background: var(--card); }
 .exhibit-row.is-done { opacity: .72; }
@@ -339,6 +343,7 @@ button:focus-visible { outline: 3px solid rgba(183, 78, 56, 0.35); outline-offse
   .list-progress { grid-template-columns: auto 1fr; gap: 14px; }
   .list-progress > span { display: none; }
   .row-main { grid-template-columns: 82px minmax(0,1fr); }
+  .route-group-heading { display: grid; gap: 4px; }
   .placeholder-art { min-height: 270px; }
   .placeholder-art--compact { min-height: 76px; }
   .placeholder-symbol { font-size: 76px; }

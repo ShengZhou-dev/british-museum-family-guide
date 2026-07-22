@@ -1,4 +1,4 @@
-const CACHE_NAME = "bm-family-guide-v4";
+const CACHE_NAME = "bm-family-guide-v5";
 const SCOPE = self.registration.scope;
 const SHELL_URL = new URL("./", SCOPE).href;
 const EXHIBIT_IMAGE_IDS = [

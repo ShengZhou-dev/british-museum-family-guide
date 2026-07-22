@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { Fragment, useEffect, useMemo, useState } from "react";
 import { exhibits, type Exhibit } from "../data/exhibits";
 import {
   museumLevels,
@@ -28,7 +28,7 @@ const MUST_SEE_IDS = new Set([
   "ife-head",
   "gayer-anderson-cat",
 ]);
-const CORE_EXHIBIT_IDS = new Set(exhibits.filter((item) => item.order <= 30).map((item) => item.id));
+const CORE_EXHIBIT_IDS = new Set(exhibits.filter((item) => item.isCore).map((item) => item.id));
 
 const STORAGE_KEYS = {
   completed: "bm-family-guide-completed",
@@ -41,6 +41,18 @@ function readStoredList(key: string) {
   } catch {
     return [];
   }
+}
+
+function routeStage(item: Exhibit) {
+  if (item.order <= 8) return "10:50—12:10 · 预约前底层路线";
+  if (item.id === "admonitions-scroll") return "12:30 · 91a号厅固定预约";
+  const level = museumMapPoints[item.id]?.level;
+  if (level === "L5") return "预约后 · Level 5";
+  if (level === "L3") return "预约后 · Level 3环形路线";
+  if (level === "L2") return "继续下楼 · Level 2";
+  if (level === "L1") return "继续下楼 · Level 1";
+  if (level === "G") return "最后一圈 · 底层";
+  return "收尾 · Level -2";
 }
 
 function PlaceholderArt({ exhibit, compact = false }: { exhibit: Exhibit; compact?: boolean }) {
@@ -326,7 +338,7 @@ export default function MuseumGuide() {
             <div className="selection-logic__intro">
               <span className="card-kicker">WHY THESE 60</span>
               <h2 id="selection-logic-title">不是“最贵的六十件”，而是六十个观察世界的入口</h2>
-              <p>这份菜单同时考虑历史代表性、孩子能否现场看出细节，以及真实参观时的展厅分布。前30件保留为核心路线，31—60件是按楼层编排的扩展选择。</p>
+              <p>这份菜单同时考虑历史代表性、孩子能否现场看出细节，以及真实参观时的展厅分布。原有30件仍标为核心，新增30件标为扩展；默认顺序则把它们按楼层与展厅重新合并，避免来回走。</p>
             </div>
             <div className="selection-criteria">
               <article><b>01</b><strong>文明与地域</strong><span>覆盖非洲、亚洲、欧洲、美洲与太平洋，不让“世界史”只剩地中海。</span></article>
@@ -349,13 +361,13 @@ export default function MuseumGuide() {
             </div>
             <div className="appointment-timeline">
               <div><b>10:50</b><span>入馆</span><p>中庭集合，快速确认路线</p></div>
-              <div><b>11:05—12:05</b><span>预约前路线</span><p>优先1—5站；6—7站按时间取舍</p></div>
+              <div><b>11:05—12:05</b><span>预约前路线</span><p>连续走4、6、10号厅；7—8站按时间取舍</p></div>
               <div className="is-alert"><b>12:10</b><span>最迟转场</span><p>北楼梯 / 北电梯上到Level 4</p></div>
               <div className="is-anchor"><b>12:30</b><span>加入队列</span><p>按预约要求，不要提前排队</p></div>
             </div>
             <div className="appointment-rule">
               <strong>现场判断</strong>
-              <p>若11:50还没结束第5站，跳过6—7站，直接去Level 4。进入展厅前先读好讲稿；馆方提示展厅内不允许 guided tours，进去后以安静观察为主。</p>
+              <p>若11:50还没离开6号厅，就跳过第7—8站，直接去Level 4。预约结束后先上Level 5，再按3 → 2 → 1 → 底层 → -2逐层下降。进入91a前先读好讲稿；馆方提示展厅内不允许 guided tours，进去后以安静观察为主。</p>
             </div>
           </section>
 
@@ -430,31 +442,36 @@ export default function MuseumGuide() {
           </nav>
 
           <div className="exhibit-list">
-            {visibleExhibits.map((item) => {
+            {visibleExhibits.map((item, index) => {
               const isDone = completed.includes(item.id);
               const isFavorite = favorites.includes(item.id);
+              const stage = routeStage(item);
+              const showStage = index === 0 || routeStage(visibleExhibits[index - 1]) !== stage;
               return (
-                <article className={`exhibit-row${isDone ? " is-done" : ""}`} key={item.id}>
-                  <button className="row-main" onClick={() => openExhibit(item.id)}>
-                    <PlaceholderArt exhibit={item} compact />
-                    <span className="row-copy">
-                      <span className="row-meta">
-                        {item.order < 8 ? "预约前" : item.order === 8 ? "12:30预约" : CORE_EXHIBIT_IDS.has(item.id) ? "核心路线" : "扩展选择"} · {MUST_SEE_IDS.has(item.id) ? "必看" : "可选"}
+                <Fragment key={item.id}>
+                  {showStage && <div className="route-group-heading"><span>{stage}</span><small>同一楼层连续逛，整组都可以跳过</small></div>}
+                  <article className={`exhibit-row${isDone ? " is-done" : ""}`}>
+                    <button className="row-main" onClick={() => openExhibit(item.id)}>
+                      <PlaceholderArt exhibit={item} compact />
+                      <span className="row-copy">
+                        <span className="row-meta">
+                          {item.order <= 8 ? "预约前" : item.id === "admonitions-scroll" ? "12:30预约" : CORE_EXHIBIT_IDS.has(item.id) ? "核心路线" : "扩展选择"} · {MUST_SEE_IDS.has(item.id) ? "必看" : "可选"}
+                        </span>
+                        <strong>{item.title}</strong>
+                        <em>{item.englishTitle}</em>
+                        <small>{item.era} · {item.duration}</small>
                       </span>
-                      <strong>{item.title}</strong>
-                      <em>{item.englishTitle}</em>
-                      <small>{item.era} · {item.duration}</small>
-                    </span>
-                  </button>
-                  <button
-                    className={`heart-button${isFavorite ? " is-active" : ""}`}
-                    onClick={() => toggleFavorite(item.id)}
-                    aria-label={isFavorite ? `取消收藏${item.title}` : `收藏${item.title}`}
-                  >
-                    {isFavorite ? "♥" : "♡"}
-                  </button>
-                  {isDone && <span className="done-badge">已看</span>}
-                </article>
+                    </button>
+                    <button
+                      className={`heart-button${isFavorite ? " is-active" : ""}`}
+                      onClick={() => toggleFavorite(item.id)}
+                      aria-label={isFavorite ? `取消收藏${item.title}` : `收藏${item.title}`}
+                    >
+                      {isFavorite ? "♥" : "♡"}
+                    </button>
+                    {isDone && <span className="done-badge">已看</span>}
+                  </article>
+                </Fragment>
               );
             })}
           </div>
