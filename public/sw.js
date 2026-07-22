@@ -1,0 +1,76 @@
+const CACHE_NAME = "bm-family-guide-v2";
+const SCOPE = self.registration.scope;
+const SHELL_URL = new URL("./", SCOPE).href;
+
+async function cacheAppShell() {
+  const cache = await caches.open(CACHE_NAME);
+  const shellResponse = await fetch(SHELL_URL, { cache: "reload" });
+  await cache.put(SHELL_URL, shellResponse.clone());
+
+  const html = await shellResponse.text();
+  const urls = new Set([
+    new URL("./manifest.webmanifest", SCOPE).href,
+    new URL("./favicon.svg", SCOPE).href,
+  ]);
+
+  for (const match of html.matchAll(/(?:src|href)=["']([^"']+)["']/g)) {
+    const url = new URL(match[1], SHELL_URL);
+    if (url.origin === self.location.origin) urls.add(url.href);
+  }
+
+  await Promise.all(
+    [...urls].map(async (url) => {
+      try {
+        const response = await fetch(url, { cache: "reload" });
+        if (response.ok) await cache.put(url, response);
+      } catch {
+        // A single optional asset should not prevent the rest of the guide caching.
+      }
+    }),
+  );
+}
+
+self.addEventListener("install", (event) => {
+  event.waitUntil(cacheAppShell().then(() => self.skipWaiting()));
+});
+
+self.addEventListener("activate", (event) => {
+  event.waitUntil(
+    Promise.all([
+      caches.keys().then((keys) => Promise.all(keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key)))),
+      self.clients.claim(),
+    ]),
+  );
+});
+
+self.addEventListener("fetch", (event) => {
+  if (event.request.method !== "GET") return;
+
+  if (event.request.mode === "navigate") {
+    event.respondWith(
+      fetch(event.request)
+        .then(async (response) => {
+          const cache = await caches.open(CACHE_NAME);
+          await cache.put(SHELL_URL, response.clone());
+          return response;
+        })
+        .catch(async () => (await caches.match(SHELL_URL)) || Response.error()),
+    );
+    return;
+  }
+
+  event.respondWith(
+    caches.match(event.request).then((cached) => {
+      const refreshed = fetch(event.request)
+        .then(async (response) => {
+          if (response.ok) {
+            const cache = await caches.open(CACHE_NAME);
+            await cache.put(event.request, response.clone());
+          }
+          return response;
+        })
+        .catch(() => cached);
+      return cached || refreshed;
+    }),
+  );
+});

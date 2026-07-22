@@ -1,0 +1,20 @@
+{
+  "name": "大英博物馆亲子讲解",
+  "short_name": "亲子讲解",
+  "description": "爸爸看、现场讲的中文亲子博物馆路线",
+  "lang": "zh-CN",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#f3efe6",
+  "theme_color": "#214e45",
+  "icons": [
+    {
+      "src": "./favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
