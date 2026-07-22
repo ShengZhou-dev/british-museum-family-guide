@@ -2,6 +2,12 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { exhibits, type Exhibit } from "../data/exhibits";
+import {
+  museumLevels,
+  museumMapPoints,
+  OFFICIAL_MUSEUM_MAP,
+  type MuseumLevelKey,
+} from "../data/museum-map";
 
 type View = "home" | "list" | "detail";
 type DetailSection = "quick" | "story" | "together";
@@ -35,6 +41,27 @@ function readStoredList(key: string) {
 }
 
 function PlaceholderArt({ exhibit, compact = false }: { exhibit: Exhibit; compact?: boolean }) {
+  if (exhibit.image) {
+    return (
+      <div className={`placeholder-art has-photo${compact ? " placeholder-art--compact" : ""}`}>
+        {/* A plain image keeps dynamic local PWA assets compatible with the static GitHub Pages export. */}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          className="exhibit-photo"
+          src={exhibit.image.src}
+          alt={exhibit.image.alt}
+          loading={compact ? "lazy" : "eager"}
+        />
+        {!compact && (
+          <div className="photo-caption">
+            <span>现场识别图</span>
+            <strong>{exhibit.visualCue}</strong>
+          </div>
+        )}
+      </div>
+    );
+  }
+
   return (
     <div
       className={`placeholder-art${compact ? " placeholder-art--compact" : ""}`}
@@ -50,6 +77,105 @@ function PlaceholderArt({ exhibit, compact = false }: { exhibit: Exhibit; compac
         </div>
       )}
     </div>
+  );
+}
+
+function MapPanel({
+  selected,
+  next,
+  level,
+  onLevelChange,
+  onOpenExhibit,
+}: {
+  selected: Exhibit;
+  next: Exhibit | null;
+  level: MuseumLevelKey;
+  onLevelChange: (level: MuseumLevelKey) => void;
+  onOpenExhibit: (id: string) => void;
+}) {
+  const floor = museumLevels.find((item) => item.key === level) ?? museumLevels[1];
+  const stops = exhibits.filter((item) => museumMapPoints[item.id]?.level === level);
+  const selectedPoint = museumMapPoints[selected.id];
+  const nextPoint = next ? museumMapPoints[next.id] : null;
+
+  return (
+    <section className="route-map" aria-label="博物馆示意导航">
+      <header className="map-header">
+        <div>
+          <span className="card-kicker">FLOOR GUIDE</span>
+          <h2>展厅导航</h2>
+        </div>
+        <span className="map-live-dot">示意</span>
+      </header>
+
+      <nav className="floor-tabs" aria-label="选择楼层">
+        {museumLevels.map((item) => (
+          <button
+            key={item.key}
+            className={item.key === level ? "is-active" : ""}
+            onClick={() => onLevelChange(item.key)}
+            aria-label={item.label}
+          >
+            {item.short}
+          </button>
+        ))}
+      </nav>
+
+      <div className="map-floor-name"><strong>{floor.label}</strong><span>{stops.length}个路线点</span></div>
+      <div className="museum-schematic" aria-label={`${floor.label}路线示意图`}>
+        <i className="map-wing map-wing--north" aria-hidden="true" />
+        <i className="map-wing map-wing--south" aria-hidden="true" />
+        <i className="map-wing map-wing--west" aria-hidden="true" />
+        <i className="map-wing map-wing--east" aria-hidden="true" />
+        <span className="map-court" aria-hidden="true">中庭</span>
+        {stops.map((item) => {
+          const point = museumMapPoints[item.id];
+          const isCurrent = item.id === selected.id;
+          const isNext = item.id === next?.id;
+          return (
+            <button
+              key={item.id}
+              className={`map-stop${isCurrent ? " is-current" : ""}${isNext ? " is-next" : ""}`}
+              style={{ "--map-x": `${point.x}%`, "--map-y": `${point.y}%` } as React.CSSProperties}
+              onClick={() => onOpenExhibit(item.id)}
+              aria-label={`打开第${item.order}站 ${item.title}，${item.room}`}
+              title={`${item.order}. ${item.title} · ${item.room}`}
+            >
+              {item.order}
+            </button>
+          );
+        })}
+      </div>
+
+      <div className="map-legend"><span><i className="is-current" />当前</span><span><i className="is-next" />下一站</span></div>
+
+      {selectedPoint.level === level ? (
+        <div className="map-current-stop">
+          <span>你正在看的展品</span>
+          <strong>{selected.title}</strong>
+          <small>{selected.room} · {floor.label}</small>
+        </div>
+      ) : (
+        <div className="map-current-stop is-browsing">
+          <span>正在浏览其他楼层</span>
+          <strong>{floor.label}</strong>
+          <small>点地图上的编号可直接打开展品</small>
+        </div>
+      )}
+
+      {next && (
+        <div className="map-next-stop">
+          <span>下一站</span>
+          <strong>{next.order}. {next.title}</strong>
+          <small>{next.room}{nextPoint?.level !== selectedPoint.level ? ` · 前往${museumLevels.find((item) => item.key === nextPoint?.level)?.label}` : " · 同层"}</small>
+        </div>
+      )}
+
+      <p className="map-disclaimer">这是路线示意，不是实时室内定位。楼梯、电梯与临时关闭请以现场标识为准。</p>
+      <a className="official-map-link" href={OFFICIAL_MUSEUM_MAP} target="_blank" rel="noreferrer">
+        打开馆方楼层地图 <span aria-hidden="true">↗</span>
+      </a>
+    </section>
   );
 }
 
@@ -70,6 +196,8 @@ export default function MuseumGuide() {
   const [listFilter, setListFilter] = useState<ListFilter>("all");
   const [offlineReady, setOfflineReady] = useState(false);
   const [hydrated, setHydrated] = useState(false);
+  const [mapOpen, setMapOpen] = useState(false);
+  const [mapLevel, setMapLevel] = useState<MuseumLevelKey>(museumMapPoints[exhibits[0].id].level);
 
   const selected = exhibits.find((item) => item.id === selectedId) ?? exhibits[0];
   const next = exhibits[selected.order] ?? null;
@@ -84,9 +212,11 @@ export default function MuseumGuide() {
   );
 
   useEffect(() => {
-    setCompleted(readStoredList(STORAGE_KEYS.completed));
-    setFavorites(readStoredList(STORAGE_KEYS.favorites));
-    setHydrated(true);
+    const hydrationFrame = window.requestAnimationFrame(() => {
+      setCompleted(readStoredList(STORAGE_KEYS.completed));
+      setFavorites(readStoredList(STORAGE_KEYS.favorites));
+      setHydrated(true);
+    });
 
     if ("serviceWorker" in navigator) {
       navigator.serviceWorker
@@ -97,6 +227,7 @@ export default function MuseumGuide() {
         })
         .catch(() => setOfflineReady(false));
     }
+    return () => window.cancelAnimationFrame(hydrationFrame);
   }, []);
 
   useEffect(() => {
@@ -111,8 +242,10 @@ export default function MuseumGuide() {
 
   function openExhibit(id: string) {
     setSelectedId(id);
+    setMapLevel(museumMapPoints[id]?.level ?? "G");
     setSection("quick");
     setView("detail");
+    setMapOpen(false);
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
@@ -269,6 +402,7 @@ export default function MuseumGuide() {
             <button className={listFilter === "before" ? "is-active" : ""} onClick={() => setListFilter("before")}>预约前 8</button>
             <button className={listFilter === "must" ? "is-active" : ""} onClick={() => setListFilter("must")}>必看 10</button>
             <button className={listFilter === "favorites" ? "is-active" : ""} onClick={() => setListFilter("favorites")}>我的收藏</button>
+            <button className="open-map-button" onClick={() => setMapOpen(true)}>⌖ 地图导航</button>
           </nav>
 
           <div className="exhibit-list">
@@ -330,99 +464,140 @@ export default function MuseumGuide() {
           </header>
           <Progress value={selected.order - 1} />
 
-          <PlaceholderArt exhibit={selected} />
+          <div className="detail-layout">
+            <div className="detail-content">
+              <PlaceholderArt exhibit={selected} />
+              {selected.image && (
+                <p className="image-credit">
+                  照片：<a href={selected.image.sourceUrl} target="_blank" rel="noreferrer">{selected.image.credit}</a>
+                  <span> · {selected.image.license} · Wikimedia Commons</span>
+                </p>
+              )}
 
-          <div className="detail-title">
-            <div className="detail-index">{selected.order.toString().padStart(2, "0")}</div>
-            <div>
-              <p>{selected.region} · {selected.era}</p>
-              <h1>{selected.title}</h1>
-              <span>{selected.englishTitle}</span>
+              <div className="detail-title">
+                <div className="detail-index">{selected.order.toString().padStart(2, "0")}</div>
+                <div>
+                  <p>{selected.region} · {selected.era}</p>
+                  <h1>{selected.title}</h1>
+                  <span>{selected.englishTitle}</span>
+                </div>
+              </div>
+
+              <div className="detail-facts">
+                <div><small>位置</small><strong>{selected.room}</strong></div>
+                <div><small>楼层</small><strong>{selected.floor}</strong></div>
+                <div><small>建议时间</small><strong>{selected.duration}</strong></div>
+              </div>
+
+              {selected.id === "admonitions-scroll" && (
+                <section className="appointment-detail">
+                  <span>12:30 预约</span>
+                  <div>
+                    <strong>到91号厅加入队列</strong>
+                    <p>经90号厅进入，位于Level 4。不要提前排队；馆方提示展厅内不允许 guided tours，建议排队前看完讲稿，出来后再展开讨论。</p>
+                  </div>
+                </section>
+              )}
+
+              <nav className="section-tabs" aria-label="讲解内容">
+                <button className={section === "quick" ? "is-active" : ""} onClick={() => setSection("quick")}>30秒版</button>
+                <button className={section === "story" ? "is-active" : ""} onClick={() => setSection("story")}>2分钟版</button>
+                <button className={section === "together" ? "is-active" : ""} onClick={() => setSection("together")}>亲子互动</button>
+              </nav>
+
+              <section className="narration-card" aria-live="polite">
+                {section === "quick" && (
+                  <div className="quick-copy">
+                    <span className="narration-label"><i /> 人多时，就讲这一段</span>
+                    <p>{selected.quick}</p>
+                    <button onClick={() => setSection("story")}>还有时间？读2分钟版 <span aria-hidden="true">→</span></button>
+                  </div>
+                )}
+
+                {section === "story" && (
+                  <div className="story-copy">
+                    <span className="narration-label"><i /> 爸爸讲解稿 · 不用逐字读</span>
+                    {selected.story.map((paragraph, index) => <p key={index}>{paragraph}</p>)}
+                    <aside><strong>讲述提醒</strong>说到孩子开始观察时，就停下来。她们的发现比讲完全文更重要。</aside>
+                  </div>
+                )}
+
+                {section === "together" && (
+                  <div className="interaction-stack">
+                    <article className="interaction-card interaction-card--yellow">
+                      <span><b>9</b> 问妹妹</span>
+                      <h2>{selected.youngerQuestion}</h2>
+                      <p>{selected.youngerNudge}</p>
+                    </article>
+                    <article className="interaction-card interaction-card--blue">
+                      <span><b>13</b> 给姐姐的深入问题</span>
+                      <h2>多想一步</h2>
+                      <p>{selected.olderDeepDive}</p>
+                    </article>
+                    <article className="interaction-card interaction-card--green">
+                      <span><b>◎</b> 全家观察任务</span>
+                      <h2>{selected.observation}</h2>
+                    </article>
+                  </div>
+                )}
+              </section>
+
+              <section className="next-direction">
+                <span className="card-kicker">下一站怎么走</span>
+                <p>{selected.nextHint}</p>
+              </section>
+
+              <div className="detail-actions">
+                <button
+                  className={`complete-button${completed.includes(selected.id) ? " is-complete" : ""}`}
+                  onClick={() => toggleCompleted(selected.id)}
+                >
+                  <span aria-hidden="true">{completed.includes(selected.id) ? "✓" : "○"}</span>
+                  {completed.includes(selected.id) ? "这一站已完成" : "标记这一站完成"}
+                </button>
+                {next ? (
+                  <button className="primary-button" onClick={() => openExhibit(next.id)}>
+                    下一站 <span aria-hidden="true">→</span>
+                  </button>
+                ) : (
+                  <button className="primary-button" onClick={() => setView("home")}>完成路线 <span aria-hidden="true">→</span></button>
+                )}
+              </div>
+
+              <p className="source-note">讲解文字为家庭版原创内容；图片来自 Wikimedia Commons，作者与许可见图片下方链接。</p>
             </div>
+            <aside className="detail-map-rail">
+              <MapPanel
+                selected={selected}
+                next={next}
+                level={mapLevel}
+                onLevelChange={setMapLevel}
+                onOpenExhibit={openExhibit}
+              />
+            </aside>
           </div>
+        </div>
+      )}
 
-          <div className="detail-facts">
-            <div><small>位置</small><strong>{selected.room}</strong></div>
-            <div><small>楼层</small><strong>{selected.floor}</strong></div>
-            <div><small>建议时间</small><strong>{selected.duration}</strong></div>
+      {(view === "detail" || view === "list") && (
+        <button className="map-fab" onClick={() => setMapOpen(true)} aria-label="打开展厅导航">
+          <span aria-hidden="true">⌖</span> 地图
+        </button>
+      )}
+
+      {mapOpen && (
+        <div className="map-drawer" role="dialog" aria-modal="true" aria-label="展厅导航">
+          <button className="map-drawer-backdrop" onClick={() => setMapOpen(false)} aria-label="关闭展厅导航" />
+          <div className="map-drawer-card">
+            <button className="map-drawer-close" onClick={() => setMapOpen(false)} aria-label="关闭展厅导航">×</button>
+            <MapPanel
+              selected={selected}
+              next={next}
+              level={mapLevel}
+              onLevelChange={setMapLevel}
+              onOpenExhibit={openExhibit}
+            />
           </div>
-
-          {selected.id === "admonitions-scroll" && (
-            <section className="appointment-detail">
-              <span>12:30 预约</span>
-              <div>
-                <strong>到91号厅加入队列</strong>
-                <p>经90号厅进入，位于Level 4。不要提前排队；馆方提示展厅内不允许 guided tours，建议排队前看完讲稿，出来后再展开讨论。</p>
-              </div>
-            </section>
-          )}
-
-          <nav className="section-tabs" aria-label="讲解内容">
-            <button className={section === "quick" ? "is-active" : ""} onClick={() => setSection("quick")}>30秒版</button>
-            <button className={section === "story" ? "is-active" : ""} onClick={() => setSection("story")}>2分钟版</button>
-            <button className={section === "together" ? "is-active" : ""} onClick={() => setSection("together")}>亲子互动</button>
-          </nav>
-
-          <section className="narration-card" aria-live="polite">
-            {section === "quick" && (
-              <div className="quick-copy">
-                <span className="narration-label"><i /> 人多时，就讲这一段</span>
-                <p>{selected.quick}</p>
-                <button onClick={() => setSection("story")}>还有时间？读2分钟版 <span aria-hidden="true">→</span></button>
-              </div>
-            )}
-
-            {section === "story" && (
-              <div className="story-copy">
-                <span className="narration-label"><i /> 爸爸讲解稿 · 不用逐字读</span>
-                {selected.story.map((paragraph, index) => <p key={index}>{paragraph}</p>)}
-                <aside><strong>讲述提醒</strong>说到孩子开始观察时，就停下来。她们的发现比讲完全文更重要。</aside>
-              </div>
-            )}
-
-            {section === "together" && (
-              <div className="interaction-stack">
-                <article className="interaction-card interaction-card--yellow">
-                  <span><b>9</b> 问妹妹</span>
-                  <h2>{selected.youngerQuestion}</h2>
-                  <p>{selected.youngerNudge}</p>
-                </article>
-                <article className="interaction-card interaction-card--blue">
-                  <span><b>13</b> 给姐姐的深入问题</span>
-                  <h2>多想一步</h2>
-                  <p>{selected.olderDeepDive}</p>
-                </article>
-                <article className="interaction-card interaction-card--green">
-                  <span><b>◎</b> 全家观察任务</span>
-                  <h2>{selected.observation}</h2>
-                </article>
-              </div>
-            )}
-          </section>
-
-          <section className="next-direction">
-            <span className="card-kicker">下一站怎么走</span>
-            <p>{selected.nextHint}</p>
-          </section>
-
-          <div className="detail-actions">
-            <button
-              className={`complete-button${completed.includes(selected.id) ? " is-complete" : ""}`}
-              onClick={() => toggleCompleted(selected.id)}
-            >
-              <span aria-hidden="true">{completed.includes(selected.id) ? "✓" : "○"}</span>
-              {completed.includes(selected.id) ? "这一站已完成" : "标记这一站完成"}
-            </button>
-            {next ? (
-              <button className="primary-button" onClick={() => openExhibit(next.id)}>
-                下一站 <span aria-hidden="true">→</span>
-              </button>
-            ) : (
-              <button className="primary-button" onClick={() => setView("home")}>完成路线 <span aria-hidden="true">→</span></button>
-            )}
-          </div>
-
-          <p className="source-note">内容为第一版原创讲解示例，后续可按展品 ID 接入官方公开资料与授权图片。</p>
         </div>
       )}
     </main>

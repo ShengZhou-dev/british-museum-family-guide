@@ -1,3 +1,5 @@
+import { exhibitMedia, type ExhibitImage } from "./exhibit-media";
+
 export type Exhibit = {
   id: string;
   order: number;
@@ -24,12 +26,7 @@ export type Exhibit = {
     officialUrl: string;
     checkedAt: string;
   };
-  image?: {
-    src: string;
-    alt: string;
-    credit: string;
-    license: string;
-  };
+  image?: ExhibitImage;
 };
 
 const exhibitData: Exhibit[] = [
@@ -810,4 +807,6 @@ const exhibitData: Exhibit[] = [
   },
 ];
 
-export const exhibits = [...exhibitData].sort((a, b) => a.order - b.order);
+export const exhibits = exhibitData
+  .map((item) => ({ ...item, image: exhibitMedia[item.id] }))
+  .sort((a, b) => a.order - b.order);

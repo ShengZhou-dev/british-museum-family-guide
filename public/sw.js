@@ -1,6 +1,15 @@
-const CACHE_NAME = "bm-family-guide-v2";
+const CACHE_NAME = "bm-family-guide-v3";
 const SCOPE = self.registration.scope;
 const SHELL_URL = new URL("./", SCOPE).href;
+const EXHIBIT_IMAGE_IDS = [
+  "great-court", "rosetta-stone", "ramesses-ii", "black-obelisk", "lion-hunt",
+  "shiva-nataraja", "tang-tomb-figures", "admonitions-scroll", "nereid-monument",
+  "parthenon", "portland-vase", "lewis-chessmen", "sutton-hoo", "mold-gold-cape",
+  "astrolabe", "cyrus-cylinder", "royal-game-ur", "standard-of-ur", "flood-tablet",
+  "oxus-treasure", "hunefer-book-dead", "gebelain-man", "mummy-katebet",
+  "hoa-hakananai-a", "benin-bronzes", "double-headed-serpent", "holy-thorn-reliquary",
+  "david-vases", "korean-moon-jar", "samurai-armour",
+];
 
 async function cacheAppShell() {
   const cache = await caches.open(CACHE_NAME);
@@ -11,6 +20,7 @@ async function cacheAppShell() {
   const urls = new Set([
     new URL("./manifest.webmanifest", SCOPE).href,
     new URL("./favicon.svg", SCOPE).href,
+    ...EXHIBIT_IMAGE_IDS.map((id) => new URL(`./exhibits/${id}.jpg`, SCOPE).href),
   ]);
 
   for (const match of html.matchAll(/(?:src|href)=["']([^"']+)["']/g)) {
