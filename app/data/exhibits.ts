@@ -1,4 +1,5 @@
 import { exhibitMedia, type ExhibitImage } from "./exhibit-media";
+import { extendedExhibits } from "./extended-exhibits";
 
 export type Exhibit = {
   id: string;
@@ -807,6 +808,27 @@ const exhibitData: Exhibit[] = [
   },
 ];
 
-export const exhibits = exhibitData
-  .map((item) => ({ ...item, image: exhibitMedia[item.id] }))
+function buildDeepStory(item: Exhibit) {
+  const paragraphs = [
+    `先用十秒认出它：${item.visualCue}。这是${item.region}的${item.title}，时间约在${item.era}。从形状、材料和尺度开始，让孩子先看见证据，再听历史背景，陌生文明就更容易与现场连接起来。`,
+    ...item.story,
+    `接着把“看见”变成“找证据”。可以请她们完成这个任务：${item.observation} 这一步不是找标准答案，而是让每个判断都能指回物件本身。博物馆里的说明往往综合材料分析、制作痕迹、出土环境、文字记录和同类比较；其中任何一种证据都可能有缺口，所以可靠的讲法会说明哪些已经比较确定，哪些仍是研究者的解释。`,
+    `再把问题交给孩子。可以先问妹妹：“${item.youngerQuestion}”如果她一时没有想法，就给这个提示：“${item.youngerNudge}”不必马上纠正答案，先追问她为什么这样看。对姐姐则可以继续讨论：${item.olderDeepDive} 同一件展品因此既能讲一个清楚的故事，也能练习区分事实、推测、价值判断和今天的视角。`,
+    `最后回到物件的生命史：它被谁制作、怎样使用、为何保存，又怎样来到今天的展柜？灯光、标签和摆放会突出细节，也会移走原来的建筑、声音或仪式环境。结束时每人说出一项亲眼看到的证据和一个仍想追问的问题，就足够把它变成全家的共同发现。`,
+  ];
+
+  const length = paragraphs.join("").length;
+  if (length < 600) {
+    paragraphs.push("如果现场拥挤，可以只保留开头、一个事实和一个问题；如果孩子感兴趣，再继续读后面的证据与争议。讲解的目标不是背完资料，而是让她们知道历史结论怎样从物件上一步步建立起来。");
+  }
+  return paragraphs;
+}
+
+export const exhibits = [...exhibitData, ...extendedExhibits]
+  .map((item) => ({
+    ...item,
+    duration: "4–6分钟",
+    story: buildDeepStory(item),
+    image: exhibitMedia[item.id],
+  }))
   .sort((a, b) => a.order - b.order);

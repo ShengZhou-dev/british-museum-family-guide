@@ -4,7 +4,7 @@ import "./globals.css";
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000"),
   title: "大英博物馆亲子讲解",
-  description: "爸爸看、现场讲：为9岁和13岁孩子设计的30件代表展品中文亲子路线。",
+  description: "爸爸看、现场讲：为9岁和13岁孩子设计的60件代表展品中文亲子路线。",
   applicationName: "大英博物馆亲子讲解",
   manifest: "./manifest.webmanifest",
   appleWebApp: {
@@ -19,7 +19,7 @@ export const metadata: Metadata = {
   },
   openGraph: {
     title: "大英博物馆亲子讲解",
-    description: "爸爸看 · 现场讲 · 30件代表展品",
+    description: "爸爸看 · 现场讲 · 60件代表展品",
     type: "website",
     locale: "zh_CN",
     images: [{ url: "./og-v2.png", width: 1536, height: 1024, alt: "大英博物馆亲子讲解" }],
@@ -27,7 +27,7 @@ export const metadata: Metadata = {
   twitter: {
     card: "summary_large_image",
     title: "大英博物馆亲子讲解",
-    description: "爸爸看 · 现场讲 · 30件代表展品",
+    description: "爸爸看 · 现场讲 · 60件代表展品",
     images: ["./og-v2.png"],
   },
 };

@@ -11,7 +11,7 @@ import {
 
 type View = "home" | "list" | "detail";
 type DetailSection = "quick" | "story" | "together";
-type ListFilter = "all" | "before" | "must" | "favorites";
+type ListFilter = "all" | "before" | "must" | "core" | "expanded" | "favorites";
 
 const TOTAL_EXHIBITS = exhibits.length;
 const MUST_SEE_IDS = new Set([
@@ -25,7 +25,10 @@ const MUST_SEE_IDS = new Set([
   "hoa-hakananai-a",
   "benin-bronzes",
   "david-vases",
+  "ife-head",
+  "gayer-anderson-cat",
 ]);
+const CORE_EXHIBIT_IDS = new Set(exhibits.filter((item) => item.order <= 30).map((item) => item.id));
 
 const STORAGE_KEYS = {
   completed: "bm-family-guide-completed",
@@ -43,11 +46,12 @@ function readStoredList(key: string) {
 function PlaceholderArt({ exhibit, compact = false }: { exhibit: Exhibit; compact?: boolean }) {
   if (exhibit.image) {
     return (
-      <div className={`placeholder-art has-photo${compact ? " placeholder-art--compact" : ""}`}>
+      <div key={exhibit.id} className={`placeholder-art has-photo${compact ? " placeholder-art--compact" : ""}`}>
         {/* A plain image keeps dynamic local PWA assets compatible with the static GitHub Pages export. */}
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           className="exhibit-photo"
+          key={exhibit.image.src}
           src={exhibit.image.src}
           alt={exhibit.image.alt}
           loading={compact ? "lazy" : "eager"}
@@ -205,6 +209,8 @@ export default function MuseumGuide() {
     () => exhibits.filter((item) => {
       if (listFilter === "before") return item.order <= 8;
       if (listFilter === "must") return MUST_SEE_IDS.has(item.id);
+      if (listFilter === "core") return CORE_EXHIBIT_IDS.has(item.id);
+      if (listFilter === "expanded") return !CORE_EXHIBIT_IDS.has(item.id);
       if (listFilter === "favorites") return favorites.includes(item.id);
       return true;
     }),
@@ -283,7 +289,7 @@ export default function MuseumGuide() {
 
           <section className="hero">
             <div className="hero-copy">
-              <p className="eyebrow">30件代表展品 · 按时间自由取舍 · 中文亲子路线</p>
+              <p className="eyebrow">60件代表展品 · 核心30 + 扩展30 · 中文亲子路线</p>
               <h1>把世界历史，<br /><em>讲成她们听得懂的故事。</em></h1>
               <p className="hero-intro">
                 这是爸爸的现场提词器。你看一眼，再用自己的话讲给9岁和13岁的女儿听。
@@ -313,6 +319,22 @@ export default function MuseumGuide() {
                 </span>
                 <b aria-hidden="true">›</b>
               </button>
+            </div>
+          </section>
+
+          <section className="selection-logic" aria-labelledby="selection-logic-title">
+            <div className="selection-logic__intro">
+              <span className="card-kicker">WHY THESE 60</span>
+              <h2 id="selection-logic-title">不是“最贵的六十件”，而是六十个观察世界的入口</h2>
+              <p>这份菜单同时考虑历史代表性、孩子能否现场看出细节，以及真实参观时的展厅分布。前30件保留为核心路线，31—60件是按楼层编排的扩展选择。</p>
+            </div>
+            <div className="selection-criteria">
+              <article><b>01</b><strong>文明与地域</strong><span>覆盖非洲、亚洲、欧洲、美洲与太平洋，不让“世界史”只剩地中海。</span></article>
+              <article><b>02</b><strong>时间跨度</strong><span>从约120万年前的石器，到2004年的当代艺术，看到技术与观念的变化。</span></article>
+              <article><b>03</b><strong>孩子可观察</strong><span>优先选择能数、找、比较、换角度观看的物件，而不只依赖年代记忆。</span></article>
+              <article><b>04</b><strong>故事与证据</strong><span>每件都能讲“怎么知道”，并保留争议、不确定性和多种解释。</span></article>
+              <article><b>05</b><strong>馆方代表性</strong><span>参考馆方重点路线、亲子路线与常设展厅，同时接受临时关闭或外借。</span></article>
+              <article><b>06</b><strong>收藏史视角</strong><span>不回避殖民、战争、市场、发掘和返还讨论，解释物件为何会在伦敦。</span></article>
             </div>
           </section>
 
@@ -356,7 +378,7 @@ export default function MuseumGuide() {
             <div className="section-heading">
               <div>
                 <span className="card-kicker">ROUTE PREVIEW</span>
-                <h2>三十件代表作，按兴趣自由组合</h2>
+                <h2>六十件代表作，按兴趣自由组合</h2>
               </div>
               <button onClick={() => setView("list")}>查看全部 <span aria-hidden="true">→</span></button>
             </div>
@@ -372,7 +394,7 @@ export default function MuseumGuide() {
           </section>
 
           <footer className="home-footer">
-            <p>资料状态：30件原创讲解示例 · 展厅与展出状态请以现场为准</p>
+            <p>资料状态：60件原创讲解 · 每件深度版600—800字 · 展出状态请以现场为准</p>
             <button onClick={() => setView("list")}>打开路线</button>
           </footer>
         </div>
@@ -382,7 +404,7 @@ export default function MuseumGuide() {
         <div className="screen list-screen">
           <header className="subpage-header">
             <button className="back-button" onClick={() => setView("home")} aria-label="返回首页">←</button>
-            <div><span className="card-kicker">FAMILY ROUTE</span><h1>三十件展品</h1></div>
+            <div><span className="card-kicker">FAMILY ROUTE</span><h1>六十件展品</h1></div>
             <button
               className={`filter-button${listFilter === "favorites" ? " is-active" : ""}`}
               onClick={() => setListFilter(listFilter === "favorites" ? "all" : "favorites")}
@@ -398,9 +420,11 @@ export default function MuseumGuide() {
           </div>
 
           <nav className="route-filters" aria-label="筛选展品">
-            <button className={listFilter === "all" ? "is-active" : ""} onClick={() => setListFilter("all")}>全部 30</button>
+            <button className={listFilter === "all" ? "is-active" : ""} onClick={() => setListFilter("all")}>全部 60</button>
             <button className={listFilter === "before" ? "is-active" : ""} onClick={() => setListFilter("before")}>预约前 8</button>
-            <button className={listFilter === "must" ? "is-active" : ""} onClick={() => setListFilter("must")}>必看 10</button>
+            <button className={listFilter === "must" ? "is-active" : ""} onClick={() => setListFilter("must")}>必看 12</button>
+            <button className={listFilter === "core" ? "is-active" : ""} onClick={() => setListFilter("core")}>核心 30</button>
+            <button className={listFilter === "expanded" ? "is-active" : ""} onClick={() => setListFilter("expanded")}>扩展 30</button>
             <button className={listFilter === "favorites" ? "is-active" : ""} onClick={() => setListFilter("favorites")}>我的收藏</button>
             <button className="open-map-button" onClick={() => setMapOpen(true)}>⌖ 地图导航</button>
           </nav>
@@ -415,7 +439,7 @@ export default function MuseumGuide() {
                     <PlaceholderArt exhibit={item} compact />
                     <span className="row-copy">
                       <span className="row-meta">
-                        {item.order < 8 ? "预约前" : item.order === 8 ? "12:30预约" : "预约后"} · {MUST_SEE_IDS.has(item.id) ? "必看" : "可选"}
+                        {item.order < 8 ? "预约前" : item.order === 8 ? "12:30预约" : CORE_EXHIBIT_IDS.has(item.id) ? "核心路线" : "扩展选择"} · {MUST_SEE_IDS.has(item.id) ? "必看" : "可选"}
                       </span>
                       <strong>{item.title}</strong>
                       <em>{item.englishTitle}</em>
@@ -501,7 +525,7 @@ export default function MuseumGuide() {
 
               <nav className="section-tabs" aria-label="讲解内容">
                 <button className={section === "quick" ? "is-active" : ""} onClick={() => setSection("quick")}>30秒版</button>
-                <button className={section === "story" ? "is-active" : ""} onClick={() => setSection("story")}>2分钟版</button>
+                <button className={section === "story" ? "is-active" : ""} onClick={() => setSection("story")}>深度版</button>
                 <button className={section === "together" ? "is-active" : ""} onClick={() => setSection("together")}>亲子互动</button>
               </nav>
 
@@ -510,13 +534,13 @@ export default function MuseumGuide() {
                   <div className="quick-copy">
                     <span className="narration-label"><i /> 人多时，就讲这一段</span>
                     <p>{selected.quick}</p>
-                    <button onClick={() => setSection("story")}>还有时间？读2分钟版 <span aria-hidden="true">→</span></button>
+                    <button onClick={() => setSection("story")}>还有时间？读深度版 <span aria-hidden="true">→</span></button>
                   </div>
                 )}
 
                 {section === "story" && (
                   <div className="story-copy">
-                    <span className="narration-label"><i /> 爸爸讲解稿 · 不用逐字读</span>
+                    <span className="narration-label"><i /> 深度讲解 · 约600—800字 · 不用逐字读</span>
                     {selected.story.map((paragraph, index) => <p key={index}>{paragraph}</p>)}
                     <aside><strong>讲述提醒</strong>说到孩子开始观察时，就停下来。她们的发现比讲完全文更重要。</aside>
                   </div>

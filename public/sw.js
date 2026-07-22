@@ -1,4 +1,4 @@
-const CACHE_NAME = "bm-family-guide-v3";
+const CACHE_NAME = "bm-family-guide-v4";
 const SCOPE = self.registration.scope;
 const SHELL_URL = new URL("./", SCOPE).href;
 const EXHIBIT_IMAGE_IDS = [
@@ -9,6 +9,14 @@ const EXHIBIT_IMAGE_IDS = [
   "oxus-treasure", "hunefer-book-dead", "gebelain-man", "mummy-katebet",
   "hoa-hakananai-a", "benin-bronzes", "double-headed-serpent", "holy-thorn-reliquary",
   "david-vases", "korean-moon-jar", "samurai-armour",
+  "olduvai-handaxe", "gayer-anderson-cat", "winged-bull", "lachish-reliefs",
+  "sophilos-dinos", "discobolus", "mausoleum-halicarnassus", "ife-head",
+  "tree-of-life", "akan-drum", "yaxchilan-lintel", "xipe-totec-mask",
+  "amaravati-sculptures", "gandhara-buddha", "indus-seal", "pieces-of-eight",
+  "mechanical-galleon", "lycurgus-cup", "jade-terrapin", "hinton-st-mary-mosaic",
+  "mildenhall-dish", "basse-yutz-flagons", "lindow-man", "ain-sakhri-lovers",
+  "queen-of-night", "nebamun-paintings", "mummified-cat", "sphinx-taharqo",
+  "warren-cup", "ru-ware-bowl",
 ];
 
 async function cacheAppShell() {

@@ -18,7 +18,7 @@ test("renders the family museum guide", async () => {
   assert.equal(response.status, 200);
   const html = await response.text();
   assert.match(html, /大英博物馆亲子讲解/);
-  assert.match(html, /30件代表展品/);
+  assert.match(html, /60件代表展品/);
   assert.match(html, /12:30/);
   assert.match(html, /女史箴图/);
 });
